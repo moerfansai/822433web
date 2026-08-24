@@ -131,14 +131,6 @@ avatar = "/images/avatar.jpg"
 label = "首页"
 href = "/"
 
-[[config.topNav.links]]
-label = "短篇集"
-href = "/blog"
-
-[[config.topNav.links]]
-label = "关于"
-href = "/about"
-
 [config.home]
 
 [config.home.quote]

@@ -259,11 +259,11 @@ function withBase(href: string) {
   .chapter-title {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-size: 0.96rem;
     font-weight: 600;
+    line-height: 1.5; /* 行高兜底，防大字号叠字 */
+    white-space: normal; /* 允许换行，避免窄屏被 ellipsis 截断 */
+    overflow-wrap: break-word;
   }
 
   .chapter-head time {

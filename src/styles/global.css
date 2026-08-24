@@ -136,10 +136,6 @@ blockquote {
   display: none !important;
 }
 
-.nav-card .nav-item {
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-
 .nav-card strong {
   font-weight: 500 !important;
 }
@@ -209,4 +205,26 @@ blockquote {
   .blog-layout {
     padding-top: 104px !important;
   }
+}
+
+/* 行高与叠字防护：标题 / 目录条目 / 衬线字体显式行高，
+   避免字体回退或系统大字号下文字上下重叠 */
+:is(h1, h2, h3, h4, h5, h6),
+.chapter-title,
+.chapter-link,
+.chapter-quote,
+.chapter-number,
+.nav-card strong,
+.nav-card small,
+.toc-card .toc-tree a,
+.mobile-toc-panel .toc-tree a {
+  line-height: 1.6 !important;
+}
+
+/* 老内核 CSS 降级：inset 简写不受支持时，用传统 top/right/bottom/left 兜底 */
+.blog-background {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }

@@ -76,10 +76,33 @@ const primarySrc = srcList[0] ?? '';
 <script>
   // ClientRouter 在每次路由切换后会重新执行内联模块脚本，
   // 用全局标志防止给持久化（transition:persist）的播放器重复绑定事件。
-  const audioWindow = window as Window & { __navfolioAudioPlayersBound?: boolean };
+  const audioWindow = window as Window & {
+    __navfolioAudioPlayersBound?: boolean;
+    __navfolioPendingAudio?: Set<HTMLAudioElement>;
+  };
 
   if (!audioWindow.__navfolioAudioPlayersBound) {
     audioWindow.__navfolioAudioPlayersBound = true;
+
+    // ---- 全局首次交互解锁（Autoplay Policy）----
+    // 浏览器会拦截非用户手势的 audio.play()。被拦截的音频登记到待解锁集合，
+    // 用户在页面任意位置首次触摸/点击时补播，避免因播放器错误导致脚本中断。
+    const pendingAudio = new Set<HTMLAudioElement>();
+    audioWindow.__navfolioPendingAudio = pendingAudio;
+
+    const unlockPendingAudio = () => {
+      if (pendingAudio.size === 0) return;
+      for (const pending of [...pendingAudio]) {
+        if (pending.paused) {
+          void pending.play().catch(() => {});
+        }
+        pendingAudio.delete(pending);
+      }
+    };
+
+    document.addEventListener('touchstart', unlockPendingAudio, { passive: true });
+    document.addEventListener('click', unlockPendingAudio);
+
     const players = document.querySelectorAll<HTMLElement>('[data-music-player]');
 
     for (const player of players) {
@@ -126,7 +149,9 @@ const primarySrc = srcList[0] ?? '';
 
       toggle.addEventListener('click', () => {
         if (audio.paused) {
-          void audio.play();
+          void audio.play().catch(() => {
+            pendingAudio.add(audio); // 被浏览器拦截时登记，等待下一次全局手势解锁
+          });
         } else {
           audio.pause();
         }
@@ -151,7 +176,9 @@ const primarySrc = srcList[0] ?? '';
             audio.src = nextTrack;
           }
           audio.currentTime = 0;
-          void audio.play().catch(() => {});
+          void audio.play().catch(() => {
+            pendingAudio.add(audio);
+          });
         } else {
           audio.currentTime = 0;
           setPlaying(false);
@@ -172,6 +199,7 @@ const primarySrc = srcList[0] ?? '';
   const playerWindow = window as Window & {
     __navfolioBookPlayerReady?: boolean;
     __navfolioBookPlayerTarget?: { book: string; srcs: string[]; title: string } | null;
+    __navfolioPendingAudio?: Set<HTMLAudioElement>;
   };
 
   const parseTrackList = (raw: string): string[] => {
@@ -248,9 +276,26 @@ const primarySrc = srcList[0] ?? '';
         const titleEl = shell.querySelector<HTMLElement>('.player-title');
         if (titleEl) titleEl.textContent = target.title;
         shell.setAttribute('title', target.title);
-        void audio.play().catch(() => {});
+        void audio.play().catch(() => {
+          // 自动播放被浏览器拦截（Autoplay Policy），登记等待用户首次手势解锁。
+          const pending = playerWindow.__navfolioPendingAudio;
+          if (pending) pending.add(audio);
+        });
       }
     };
+
+    // 微信内置浏览器：等待 WeixinJSBridgeReady 事件后解锁持久播放器自动播放。
+    document.addEventListener(
+      'WeixinJSBridgeReady',
+      () => {
+        const shell = document.querySelector<HTMLElement>('[data-book-player]');
+        const audio = shell?.querySelector<HTMLAudioElement>('audio');
+        if (audio) {
+          void audio.play().catch(() => {});
+        }
+      },
+      false,
+    );
 
     document.addEventListener('astro:page-load', syncBookPlayer);
     syncBookPlayer();

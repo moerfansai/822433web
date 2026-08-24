@@ -475,12 +475,6 @@ const blog = defineCollection({
   schema: blogArticleSchema,
 });
 
-// about 页面内容：加载 src/content/about.{md,mdx}（单文件集合，非目录结构）。
-const about = defineCollection({
-  loader: glob({ base: contentBase, pattern: 'about.{md,mdx}' }),
-  schema: articleSchema,
-});
-
 const projects = defineCollection({
   loader: glob({ base: `${contentBase}/projects`, pattern: '**/*.{md,mdx}' }),
   schema: (context) =>
@@ -573,7 +567,6 @@ const media = defineCollection({
 });
 
 export const collections = {
-  about,
   blog,
   siteConfig,
   ...(projectsModuleEnabled ? { projects } : {}),
