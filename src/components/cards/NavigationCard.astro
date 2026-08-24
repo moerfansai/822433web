@@ -54,11 +54,12 @@ function withBase(href: string) {
 
   nav {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start; /* 书籍卡片靠左排列，避免居中导致排版散开 */
+    flex-direction: column; /* 三本书上下堆叠，每张卡片等宽 */
     align-items: stretch;
     gap: 1rem;
     width: 100%;
+    max-width: 540px; /* 列表外层最大宽度 */
+    margin: 0 auto; /* 全局居中 */
   }
 
   /* 老内核（<Chrome 84）不支持 flex gap 时的间距兜底 */
@@ -68,7 +69,7 @@ function withBase(href: string) {
     }
 
     .nav-item {
-      margin: 0.5rem;
+      margin: 0.5rem 0; /* 垂直间距兜底，避免横向 margin 撑破等宽卡片 */
     }
   }
 
@@ -76,8 +77,8 @@ function withBase(href: string) {
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%; /* 三张卡片统一等宽 */
     min-width: 0;
-    max-width: 100%;
     padding: 8px 0;
     border-radius: 0;
     background: transparent;
@@ -132,9 +133,8 @@ function withBase(href: string) {
     }
 
     .nav-item {
-      flex: 1 1 calc(50% - 1rem);
+      width: 100%; /* 移动端同样保持等宽单列 */
       min-width: 0;
-      max-width: 100%;
       padding: 9px 0;
     }
 
