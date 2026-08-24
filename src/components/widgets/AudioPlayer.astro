@@ -124,7 +124,8 @@ const primarySrc = srcList[0] ?? '';
       };
       // 曲目列表：持久化播放器从 data-srcs（JSON 数组）读取完整列表；
       // 普通播放器没有 data-srcs，回退到当前 <audio> 的 src（即单曲列表）。
-      const trackList = (() => {
+      // 用函数而非常量，便于跨页切书后动态重读最新列表。
+      const readTrackList = () => {
         const raw = player.dataset.srcs || player.dataset.src || '';
         let list: string[] = [];
         if (raw) {
@@ -140,7 +141,14 @@ const primarySrc = srcList[0] ?? '';
           if (currentSrc) list = [currentSrc];
         }
         return list.filter((track): track is string => Boolean(track));
-      })();
+      };
+      // 循环模式：单首用原生 loop（浏览器无缝重播，不触发 ended、不依赖非手势 play()，
+      // 不受 Autoplay Policy 拦截，移动端/微信内也能稳定单曲循环）；
+      // 多首用 JS 列表循环（loop 关闭）。
+      const applyLoopMode = () => {
+        audio.loop = readTrackList().length <= 1;
+      };
+      applyLoopMode();
 
       const setPlaying = (playing: boolean) => {
         player.dataset.playing = playing ? 'true' : 'false';
@@ -160,29 +168,22 @@ const primarySrc = srcList[0] ?? '';
       audio.addEventListener('play', () => setPlaying(true));
       audio.addEventListener('pause', () => setPlaying(false));
       audio.addEventListener('ended', () => {
-        // 循环策略：单首自动单曲循环；多首自动列表循环（播完切下一首，最后一首回到第一首）。
+        // 单首：loop 属性已自动无缝重播（loop 时不会触发 ended），无需处理。
+        const trackList = readTrackList();
+        if (trackList.length <= 1) return;
+        // 多首：列表循环，播完自动切到下一首，最后一首回到第一首。
         const currentAttr = audio.getAttribute('src') || audio.currentSrc || '';
         const currentPath = pathOf(currentAttr);
-        let nextTrack: string | null = null;
-        if (trackList.length > 1) {
-          let index = trackList.findIndex((track) => pathOf(track) === currentPath);
-          if (index < 0) index = 0;
-          nextTrack = trackList[(index + 1) % trackList.length];
-        } else if (trackList.length === 1) {
-          nextTrack = trackList[0];
+        let index = trackList.findIndex((track) => pathOf(track) === currentPath);
+        if (index < 0) index = 0;
+        const nextTrack = trackList[(index + 1) % trackList.length];
+        if (pathOf(nextTrack) !== currentPath) {
+          audio.src = nextTrack;
         }
-        if (nextTrack) {
-          if (pathOf(nextTrack) !== currentPath) {
-            audio.src = nextTrack;
-          }
-          audio.currentTime = 0;
-          void audio.play().catch(() => {
-            pendingAudio.add(audio);
-          });
-        } else {
-          audio.currentTime = 0;
-          setPlaying(false);
-        }
+        audio.currentTime = 0;
+        void audio.play().catch(() => {
+          pendingAudio.add(audio);
+        });
       });
 
       volume.addEventListener('input', () => {
@@ -273,6 +274,10 @@ const primarySrc = srcList[0] ?? '';
 
       if (!stillInList) {
         audio.src = target.srcs[0];
+        // 同步曲目列表与循环模式：让 ended 逻辑读到最新列表；单首时走原生 loop。
+        shell.dataset.srcs = JSON.stringify(target.srcs);
+        shell.dataset.src = target.srcs[0];
+        audio.loop = target.srcs.length <= 1;
         const titleEl = shell.querySelector<HTMLElement>('.player-title');
         if (titleEl) titleEl.textContent = target.title;
         shell.setAttribute('title', target.title);

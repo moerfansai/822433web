@@ -30,3 +30,6 @@ AGENTS.md
 scripts/fonts/ui-chars.txt
 public/fonts/*-subset.woff2
 public/friend-circle.json
+
+# 压缩前原始音频备份（确认音质无误后可删除此目录）
+public/audio/.originals/
