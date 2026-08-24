@@ -55,7 +55,7 @@ function withBase(href: string) {
   nav {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start; /* 书籍卡片靠左排列，避免居中导致排版散开 */
     align-items: stretch;
     gap: 1rem;
     width: 100%;
@@ -106,6 +106,7 @@ function withBase(href: string) {
   small {
     display: block;
     overflow-wrap: break-word;
+    text-align: left; /* 书籍标题与简介显式左对齐 */
   }
 
   strong {
