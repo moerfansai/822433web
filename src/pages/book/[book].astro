@@ -1,0 +1,301 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import BlogTopNav from '../../components/blog/BlogTopNav.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { getSiteConfig } from '../../data/site';
+import { getHtmlLang } from '../../utils/ui-text';
+
+// 书籍目录页：路由由站点配置中的书籍卡片 href（/book/<slug>）驱动。
+export async function getStaticPaths() {
+  const { home } = await getSiteConfig();
+  const books = home.navigation
+    .map((item) => /\/book\/([^/]+)\/?$/.exec(item.href)?.[1])
+    .filter((book): book is string => Boolean(book));
+
+  return books.map((book) => ({ params: { book } }));
+}
+
+const siteConfig = await getSiteConfig();
+const { site, theme, home } = siteConfig;
+const palette = theme.palette;
+const htmlLang = getHtmlLang(siteConfig);
+const { book } = Astro.params;
+
+// 章节按时间正序（阅读顺序）排列。
+const posts = (await getCollection('blog', ({ data }) => !data.draft && data.book === book)).sort(
+  (a, b) => a.data.date.valueOf() - b.data.date.valueOf() || a.id.localeCompare(b.id),
+);
+
+const bookCard = home.navigation.find((item) => item.href.replace(/\/$/, '') === `/book/${book}`);
+const bookTitle = bookCard?.title ?? book;
+const bookAuthor = bookCard?.author ?? '';
+const bookCover = bookCard?.cover ?? '';
+const bookIntro = bookCard?.subtitle ?? '';
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function withBase(href: string) {
+  if (href === '/') {
+    return `${basePath}/` || '/';
+  }
+
+  return `${basePath}${href.startsWith('/') ? href : `/${href}`}`;
+}
+---
+
+<!doctype html>
+<html lang={htmlLang} data-palette={palette}>
+  <head>
+    <BaseHead title={`${bookTitle} | ${site.title}`} description={bookIntro || site.description} />
+    <style>
+      main {
+        width: min(100%, var(--layout-shell-width));
+        max-width: none;
+        padding: 118px var(--layout-page-gutter) var(--layout-page-bottom);
+      }
+
+      @media (max-width: 720px) {
+        main {
+          padding-top: 88px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <BlogTopNav book={book} />
+    <main data-pagefind-body>
+      <section class="book-cover">
+        {
+          bookCover ? (
+            <img
+              class="book-cover-image"
+              src={withBase(bookCover)}
+              alt={`${bookTitle} 封面`}
+              loading="eager"
+            />
+          ) : (
+            <div class="book-cover-placeholder" aria-label={`${bookTitle} 封面`}>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path d="M12 7v14" />
+                <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+              </svg>
+              <span>{bookTitle}</span>
+            </div>
+          )
+        }
+      </section>
+
+      <header class="book-header">
+        <h1>{bookTitle}</h1>
+        {bookAuthor && <p class="book-author">{bookAuthor}</p>}
+      </header>
+
+      {bookIntro && <p class="book-intro">{bookIntro}</p>}
+
+      <section class="book-chapters" aria-label="章节列表">
+        <h2 class="book-chapters-title">目录</h2>
+        {
+          posts.length > 0 ? (
+            <ol class="chapter-list">
+              {posts.map((post, index) => (
+                <li class="chapter-item">
+                  <a class="chapter-link" href={withBase(`/blog/${post.id}/`)}>
+                    <span class="chapter-head">
+                      <span class="chapter-number">{String(index + 1).padStart(2, '0')}</span>
+                      <span class="chapter-title">{post.data.title}</span>
+                      <FormattedDate date={post.data.date} />
+                    </span>
+                    {post.data.quote && <span class="chapter-quote">“{post.data.quote}”</span>}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="book-empty">暂无章节，等待更新。</p>
+          )
+        }
+      </section>
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style>
+  /* 居中封面（实体书扉页质感） */
+  .book-cover {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 26px;
+  }
+
+  .book-cover-image {
+    display: block;
+    width: 100%;
+    max-width: 640px; /* 调整这个数值改变图片大小：比如 460px、500px、560px */
+    aspect-ratio: 3 / 2; /* 锁定横版 16:10 电影画幅 */
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.15);
+    margin: 0 auto;
+  }
+
+  .book-cover-placeholder {
+    display: grid;
+    place-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 640px; /* 与 .book-cover-image 规格保持一致 */
+    aspect-ratio: 3 / 2;
+    padding: 18px;
+    border: 1px dashed var(--paper-line-strong);
+    border-radius: 6px;
+    background: var(--paper-surface-muted);
+    color: var(--paper-ink-soft);
+    text-align: center;
+  }
+
+  .book-cover-placeholder svg {
+    width: 34px;
+    height: 34px;
+    opacity: 0.55;
+  }
+
+  .book-cover-placeholder span {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+
+  /* 居中书名与作者（衬线字体） */
+  .book-header {
+    margin: 0 0 18px;
+    text-align: center;
+  }
+
+  .book-header h1 {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', 'STSong', serif;
+    font-size: 2.1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    color: var(--paper-ink);
+  }
+
+  .book-author {
+    margin: 10px 0 0;
+    color: var(--paper-ink-soft);
+    font-size: 0.92rem;
+    letter-spacing: 0.08em;
+  }
+
+  /* 作品简介 */
+  .book-intro {
+    max-width: 54ch;
+    margin: 0 auto 44px;
+    color: var(--paper-ink-soft);
+    font-size: 0.94rem;
+    line-height: 1.85;
+    text-align: center;
+  }
+
+  /* 目录（章节与摘录合二为一） */
+  .book-chapters-title {
+    margin: 0 0 16px;
+    color: var(--paper-ink);
+    font-size: 1rem;
+    letter-spacing: 0.14em;
+    text-align: center;
+  }
+
+  .chapter-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .chapter-link {
+    display: block;
+    padding: 14px 18px;
+    border: 1px solid var(--paper-line);
+    border-radius: 8px;
+    background: var(--paper-surface);
+    box-shadow: var(--paper-shadow);
+    color: var(--paper-ink);
+    text-decoration: none;
+    transition:
+      background 180ms ease,
+      transform 180ms ease;
+  }
+
+  .chapter-link:hover {
+    background: var(--paper-control-hover);
+    transform: translateY(-1px);
+  }
+
+  .chapter-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .chapter-number {
+    flex: none;
+    color: var(--paper-accent);
+    font-family: var(--font-ui-label);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .chapter-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.96rem;
+    font-weight: 600;
+  }
+
+  .chapter-head time {
+    flex: none;
+    color: var(--paper-ink-faint);
+    font-size: 0.76rem;
+  }
+
+  /* 章节内嵌的一行微灰摘录 */
+  .chapter-quote {
+    display: block;
+    margin-top: 8px;
+    padding-left: 34px;
+    overflow: hidden;
+    color: var(--paper-ink-faint);
+    font-size: 0.84rem;
+    line-height: 1.6;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .book-empty {
+    padding: 24px;
+    border: 1px dashed var(--paper-line);
+    border-radius: 8px;
+    color: var(--paper-ink-soft);
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .book-intro {
+      text-align: left;
+    }
+  }
+</style>

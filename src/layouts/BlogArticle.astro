@@ -1,0 +1,168 @@
+---
+import { type CollectionEntry, getCollection } from 'astro:content';
+import ArticleHeader from '../components/article/ArticleHeader.astro';
+import BlogTopNav from '../components/blog/BlogTopNav.astro';
+import ChapterNav from '../components/blog/ChapterNav.astro';
+import ScrollToTopButton from '../components/ScrollToTopButton.astro';
+import BaseHead from '../components/BaseHead.astro';
+import CommentSection from '../components/comments/CommentSection.astro';
+import MermaidRenderer from '@navfolio/mdx-components/MermaidRenderer.astro';
+import ZoomableImage from '@navfolio/mdx-components/ZoomableImage.astro';
+import { getThemePalette, getSiteConfig } from '../data/site';
+import { resolveCommentsConfig, supportsCommentSection } from '../utils/comments';
+import { getSeriesContext, slugifyGroupName } from '../utils/content-groups';
+import { getUiText } from '../utils/ui-text';
+import '@navfolio/theme-default/styles/blog-article.css';
+
+const siteConfig = await getSiteConfig();
+const { comments: rawComments } = siteConfig;
+const comments = resolveCommentsConfig(rawComments);
+const ui = getUiText(siteConfig);
+
+interface Props {
+  post?: {
+    id: string;
+    collection?: string;
+    body?: string;
+    data: {
+      title: string;
+      description: string;
+      date: Date;
+      heroImage?: ImageMetadata | string;
+      showHeroImage?: boolean;
+      tags?: string[];
+      categories?: string[];
+      series?: string[];
+      comments?: boolean;
+      draft?: boolean;
+      book?: string;
+    };
+  };
+  headerVariant?: 'default' | 'archive';
+  headerKicker?: string;
+  headerNote?: string;
+  title?: string;
+  description?: string;
+  date?: Date;
+  heroImage?: ImageMetadata | string;
+  showHeroImage?: boolean;
+  tags?: string[];
+  categories?: string[];
+  series?: string[];
+  contentFont?: 'article' | 'ui';
+}
+
+const props = Astro.props;
+const palette = await getThemePalette();
+const post = props.post ?? {
+  id: 'standalone',
+  collection: 'standalone',
+  body: props.description ?? '',
+  data: {
+    title: props.title ?? 'Untitled',
+    description: props.description ?? '',
+    date: props.date ?? new Date(),
+    heroImage: props.heroImage,
+    showHeroImage: props.showHeroImage ?? true,
+    tags: props.tags ?? [],
+    categories: props.categories ?? [],
+    series: props.series ?? [],
+    draft: false,
+    book: '',
+  },
+};
+const isBlogPost = post.collection === 'blog';
+const shouldMountCommentSection = supportsCommentSection(post.collection);
+const { title, description, date, heroImage, showHeroImage = true } = post.data;
+const contentFont = props.contentFont ?? 'article';
+const bodyText = 'body' in post && typeof post.body === 'string' ? post.body : description;
+const englishWords = bodyText.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) ?? [];
+const cjkChars =
+  bodyText.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) ?? [];
+const wordCount = englishWords.length + cjkChars.length;
+const readingMinutes = Math.max(1, Math.ceil(englishWords.length / 220 + cjkChars.length / 500));
+const readingTime = ui.article.readingTime(readingMinutes);
+const tags = post.data.tags ?? [];
+const tagLinks = tags.map((name) => ({
+  name,
+  slug: slugifyGroupName(name),
+}));
+const categoryLinks = (post.data.categories ?? []).map((name) => ({
+  name,
+  slug: slugifyGroupName(name),
+}));
+const rawSeries = post.data.series ?? [];
+
+const allBlogPosts = await getCollection('blog', ({ data }) => !data.draft);
+const currentBlogPost = isBlogPost ? (post as CollectionEntry<'blog'>) : undefined;
+const seriesContext = isBlogPost
+  ? getSeriesContext(currentBlogPost!, allBlogPosts, rawSeries[0])
+  : undefined;
+const seriesLinks = rawSeries.map((name) => {
+  const isPrimarySeries = seriesContext?.name === name;
+
+  return {
+    name,
+    slug: slugifyGroupName(name),
+    current: isPrimarySeries ? seriesContext.current : undefined,
+    total: isPrimarySeries ? seriesContext.total : undefined,
+  };
+});
+---
+
+<!doctype html>
+<html lang={ui.locale} data-palette={palette}>
+  <head>
+    <BaseHead title={title} description={description || siteConfig.site.description} />
+    {
+      comments.provider === 'waline' && comments.enabled && (
+        <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+      )
+    }
+  </head>
+  <body class:list={['blog-detail-page', { 'blog-content-ui': contentFont === 'ui' }]}>
+    <BlogTopNav book={post.data.book} />
+    <div class="blog-background" aria-hidden="true"></div>
+
+    <main class="blog-layout blog-layout-centered" data-pagefind-body>
+      <div class="article-column">
+        <article class="article-card">
+          <ArticleHeader
+            title={title}
+            description={description}
+            date={date}
+            wordCount={wordCount}
+            readingTime={readingTime}
+            tags={tagLinks}
+            categories={categoryLinks}
+            series={seriesLinks}
+            heroImage={heroImage}
+            showHeroImage={showHeroImage}
+            variant={props.headerVariant}
+            kicker={props.headerKicker}
+            note={props.headerNote}
+            pathname={Astro.url.pathname}
+            showPageView={isBlogPost}
+          />
+
+          <section
+            id="article-start"
+            class:list={['article-content', { 'article-content-ui': contentFont === 'ui' }]}
+          >
+            <slot />
+          </section>
+
+          {isBlogPost && post.data.book && <ChapterNav book={post.data.book} currentId={post.id} />}
+        </article>
+        {
+          shouldMountCommentSection && (
+            <CommentSection frontmatter={post.data} pathname={Astro.url.pathname} />
+          )
+        }
+      </div>
+    </main>
+    <ScrollToTopButton />
+    <ZoomableImage />
+    <MermaidRenderer />
+  </body>
+</html>

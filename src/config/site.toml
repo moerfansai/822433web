@@ -1,0 +1,206 @@
+[config.site]
+title = "飞鸟集"
+description = "一个安静的中文短篇小说连载空间。"
+pageTitle = "飞鸟集 | 连载空间"
+pageDescription = "一个安静的中文短篇小说连载空间，一篇一篇，慢慢更新。"
+# url 与 repository 为技术性链接（RSS / sitemap 使用）。
+url = "https://822433.xyz"
+repository = "https://github.com/moerfansai/822433web"
+footerNote = "静心阅读，慢慢连载。"
+
+[config.theme]
+# 可用色盘：
+# green-soft, green-vivid, rose-soft, pink-soft, purple-soft, blue-soft, orange-soft, brown-soft
+palette = "green-soft"
+# 原生 UI 语言。可用值：en、zh-CN、zh-TW。未知值会回退到 en。
+lang = "zh-CN"
+
+[config.fonts]
+# 英文与代码感 UI 字体
+en = "Maple Mono"
+code = "Monaco"
+# 模板内可直接选择：ChillRoundM、LXGW WenKai
+# 中文阅读字体
+zh = "ChillRoundM"
+# 中文完整字体文件
+file = "/fonts/ChillRoundM.ttf"
+
+[config.code]
+lightTheme = "catppuccin-latte"
+darkTheme = "catppuccin-macchiato"
+lineNumbers = true
+wrap = true
+preserveIndent = true
+collapseStyle = "collapsible-auto"
+
+[config.math]
+render = "katex" # "katex" | "mathjax"
+
+[config.comments]
+enabled = false
+provider = "none"
+show_on_posts = true
+
+[config.search]
+enabled = true
+shortcut = "mod+k"
+placeholder = "搜索短篇小说..."
+maxResults = 6
+
+[config.pages.blog]
+title = "飞鸟集"
+kicker = "连载目录"
+subtitle = "一篇一篇，慢慢讲。"
+note = "按连载顺序阅读的短篇小说，不定期更新。"
+postsPerPage = 6
+# date-fns 使用的日期格式模板。
+dateFormat = "yyyy-MM-dd"
+# 元信息分隔符。可以使用 "|"、"/" 等符号，也可以使用特殊值 "icon"。
+metadataSeparator = "icon"
+# 文章列表封面样式："card" 保留带边框的缩略图，"mask" 会将图片融合到右侧。
+coverImageStyle = "mask"
+
+[config.pages.blog.categories]
+title = "分类"
+kicker = "按主题浏览"
+subtitle = ""
+note = "按主题整理的短篇小说索引。"
+
+[config.pages.blog.series]
+title = "连载系列"
+kicker = "阅读路径"
+subtitle = ""
+note = "按照写作顺序排列的连载短篇。"
+
+[config.pages.projects]
+title = "作品"
+kicker = "小工具陈列"
+subtitle = "一些顺手写的小工具和站点系统。"
+note = "记录实现选择、发布节奏与写作实验的简洁陈列。"
+
+[config.pages.vibe]
+title = "碎片"
+kicker = ""
+subtitle = "生活与写作的碎片。"
+note = "不够正式、不算短篇，但也值得留下的片段。"
+showTrail = true
+
+[config.pages.media]
+title = "书影音"
+subtitle = "读过、看过、听过的作品，以及一点当时的感受。"
+note = "一页浏览书、电影、剧集、专辑与播客。"
+
+[config.comments.giscus]
+repo = ""
+repo_id = ""
+category = ""
+category_id = ""
+mapping = "pathname"
+strict = "0"
+reactions_enabled = "1"
+emit_metadata = "0"
+input_position = "top"
+light_theme = "light"
+dark_theme = "dark"
+lang = "zh-CN"
+loading = "lazy"
+
+[config.comments.utterances]
+repo = ""
+issue_term = "pathname"
+label = "comment"
+theme = "github-light"
+
+[config.comments.waline]
+server_url = ""
+lang = "zh-CN"
+dark = "html.dark"
+pageview = true
+comment = true
+
+[config.profile]
+name = "走过四分之一世纪的方法"
+handle = "世界正蓝调"
+role = ""
+email = "story@example.com"
+website = "https://example.com"
+github = "https://example.com"
+avatar = "/images/avatar.jpg"
+
+[[config.topNav.links]]
+label = "首页"
+href = "/"
+
+[[config.topNav.links]]
+label = "短篇集"
+href = "/blog"
+
+[[config.topNav.links]]
+label = "关于"
+href = "/about"
+
+[config.home]
+
+[config.home.quote]
+text = [
+  "慢慢写，",
+  "慢慢读，",
+  "故事总会自己找到出口。",
+]
+
+[config.home.intro]
+title = "这里是飞鸟集"
+name = "飞鸟集"
+body = [
+  "一个纯粹的中文短篇小说连载空间，没有仪表盘，没有项目陈列，只有一篇一篇的故事。",
+]
+
+[config.home.latest]
+count = 1
+heatmapWeeks = 24
+showHeatmapLatest = true
+excludeDraft = true
+startDate = ""
+dateArchiveBaseHref = ""
+
+# 首页三本书入口：复用首页导航卡片机制，href 指向书籍目录页（/book/<slug>）。
+# 可选字段：cover（封面图路径，留空显示优雅的默认书籍占位）、author（作者名）、
+#           bgm（书籍详情页背景音乐，留空使用默认音频。
+#            单首传路径字符串，如 /audio/xxx.mp3，播放完自动单曲循环；
+#            多首传数组，如 ["/audio/a.mp3", "/audio/b.mp3"]，自动列表循环切歌）
+# subtitle 会作为书籍目录页的作品简介展示。
+# 文章 Frontmatter 中的 book 字段需与这里的 slug 一致，例如 book: book-1。
+[[config.home.navigation]]
+icon = "book"
+title = "通俗小说"
+subtitle = "火车快开！黑发快白，眼泪快流，未来快来。"
+author = ""
+cover = "/images/5.jpg"
+bgm = "/audio/张悬 - 喜欢.mp3"
+href = "/book/book-1"
+
+[[config.home.navigation]]
+icon = "pen"
+title = "水母没有心脏"
+subtitle = "她的酒量太小，小到一开始喝酒的目的就不是喝酒，小到一开始就明白了，陪她喝醉的人再也不能陪她回家。"
+author = ""
+cover = "/images/10.jpg"
+bgm = "/audio/陈绮贞 - 太聪明.mp3"
+href = "/book/book-2"
+
+[[config.home.navigation]]
+icon = "star"
+title = "第三本书"
+subtitle = "写给抬头看星的人们的睡前故事。"
+author = ""
+cover = "/images/4.jpg"
+bgm = "/audio/navfolio-audio-demo.mp3"
+href = "/book/book-3"
+
+# 站外链接已全部移除（哔哩哔哩 / 知乎 / 小红书 / 微博 / 微信 / QQ / 邮箱 / GitHub 等）。
+# 如需恢复某个链接，请在下方按以下格式追加：
+# [[config.home.links]]
+# label = "GitHub"
+# icon = "github"
+# tooltip = "https://github.com/your-name"
+# copy = false

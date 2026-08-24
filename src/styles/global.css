@@ -1,0 +1,212 @@
+@import './fonts.css';
+@import 'katex/dist/katex.min.css';
+
+/* ============================================================
+   文学质感字体体系
+   —— 微调时直接修改下方字体变量即可全站生效：
+      · --font-title-serif：标题 / 章节名衬线字体
+      · --font-body：正文长文本字体
+      · --font-quote：引用 / 金句 / 摘要字体
+      · --font-ui：导航栏与操作按钮字体
+   ============================================================ */
+:root {
+  /* 标题 / 章节名：锋利文艺衬线斜体 */
+  --font-title-serif: 'Times New Roman', 'Source Han Serif SC', 'Songti SC', 'SimSun', serif;
+  /* 引用 / 金句 / 摘要：沿用衬线字体栈 */
+  --font-quote: var(--font-title-serif);
+  /* 导航栏与操作按钮：现代清爽 UI 字体 */
+  --font-ui: var(--font-config-en), var(--font-config-zh), var(--font-cjk-system);
+}
+
+/* 正文长文本字体：实体书文学风宋体/明体衬线栈
+   （用更高优先级覆盖主题默认的等宽/圆体字体变量）
+   优先级说明：Mac 优先 "Songti SC"（宋体-简）、Windows 优先 "SimSun"（中易宋体）
+   与 "STSong"（华文中宋），安装了思源宋体则优先 "Source Han Serif CN" / "Noto Serif CJK SC"。 */
+html:root {
+  --font-body:
+    -apple-system-font, 'Source Han Serif CN', 'Noto Serif CJK SC', 'Songti SC', 'SimSun', 'STSong',
+    serif;
+}
+
+/* 标题与章节名：衬线斜体 + 常规字重，避免过粗破坏笔锋 */
+:is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-title-serif) !important;
+  font-style: italic !important;
+  font-weight: 500 !important;
+}
+
+/* 书籍目录页章节标题：衬线斜体 + 常规字重 */
+.chapter-title {
+  font-family: var(--font-title-serif) !important;
+  font-style: italic !important;
+  font-weight: 500 !important;
+}
+
+/* 书籍目录页章节序号：UI 字体 + 常规字重，去除生硬黑体感 */
+.chapter-number {
+  font-family: var(--font-ui) !important;
+  font-weight: 500 !important;
+}
+
+/* 引用块 / 金句摘录：衬线斜体 + 温和深灰 + 左侧细边框（电影对白 / 纸质书摘抄感） */
+blockquote {
+  font-family: var(--font-quote) !important;
+  font-style: italic !important;
+  font-weight: 500 !important;
+  color: #4a4a4a !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 2px solid var(--paper-line-strong) !important;
+  border-radius: 0 !important;
+  padding: 4px 0 4px 22px;
+}
+
+/* 深色模式下保证引用可读性 */
+:root[data-theme='dark'] blockquote {
+  color: var(--paper-ink-soft) !important;
+}
+
+/* 摘要 / 折叠说明（details summary / callout 标题）：沿用引用字体与温和深灰 */
+.article-content summary,
+.article-content .callout-title {
+  font-family: var(--font-quote) !important;
+  color: #4a4a4a !important;
+}
+
+:root[data-theme='dark'] .article-content summary,
+:root[data-theme='dark'] .article-content .callout-title {
+  color: var(--paper-ink-soft) !important;
+}
+
+/* 书籍目录页章节卡片内嵌摘录 */
+.chapter-quote {
+  font-family: var(--font-title-serif) !important;
+  font-style: italic !important;
+  color: var(--paper-ink-soft) !important;
+}
+
+/* 正文长文本：实体书宋体/明体排版，常规字重避免笔画粘连，墨色加深提升阅读对比度 */
+.article-content,
+.book-intro {
+  font-family: var(--font-body) !important;
+  font-weight: 400 !important; /* 常规体，避免过粗导致宋体笔画粘连 */
+  line-height: 1.85 !important;
+  letter-spacing: 0.02em;
+  color: #1a1d19 !important; /* 浅色模式：比主题默认 #272d28 更深的墨色，宋体更清晰 */
+}
+
+/* 深色模式：保持浅色正文，不套用上面的深墨色 */
+:root[data-theme='dark'] .article-content,
+:root[data-theme='dark'] .book-intro {
+  color: var(--paper-ink) !important;
+}
+
+/* 正文内链接：保留颜色与下划线区分，降为常规字重避免宋体加粗笔画粘连（覆盖主题默认 700） */
+.article-content a {
+  font-weight: 400 !important;
+}
+
+/* 正文容器：最大 760px 居中（参考 AO3 沉浸式阅读排版） */
+.article-content {
+  width: min(100%, 760px) !important;
+  max-width: 760px !important;
+  margin-inline: auto !important;
+  font-size: 1.05rem !important;
+}
+
+/* 同步正文周边区块宽度（目录 / 相邻章节 / 相关文章），保证对齐 */
+.article-card {
+  --article-content-max: 760px !important;
+}
+
+/* 正文段落：紧凑自然，贴近实体书阅读体验 */
+.article-content p {
+  margin: 0.75rem 0 !important; /* 上下 12px 段间距（或 0.75rem），避免空行分段后空白过大 */
+  text-indent: 2em !important; /* 中文小说首行空两格缩进 */
+}
+
+/* 书籍目录页作品简介与正文一致 */
+.book-intro {
+  font-size: 1.05rem !important;
+}
+
+/* 书籍目录列表（首页导航卡片）：纯文字极简排版，隐藏自带装饰图标 */
+.nav-card .nav-icon,
+.nav-card .nav-item > svg {
+  display: none !important;
+}
+
+.nav-card .nav-item {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.nav-card strong {
+  font-weight: 500 !important;
+}
+
+/* 导航栏与操作按钮（音频控件 / 返回按钮 / Tab）：现代 UI 字体 */
+.blog-top-nav,
+.music-player,
+.back-link,
+.topic-chip,
+.topic-toggle,
+.group-links,
+.toc-expand,
+.mobile-menu-link,
+.archive-pagination {
+  font-family: var(--font-ui) !important;
+}
+
+/* 常规字重：去除生硬黑体感 */
+.blog-top-nav .nav-link,
+.blog-top-nav .brand-title,
+.music-player .player-title,
+.back-link,
+.topic-chip,
+.topic-toggle,
+.group-links,
+.toc-expand,
+.mobile-menu-link,
+.archive-pagination a {
+  font-weight: 500 !important;
+}
+
+/* 沉浸式阅读：文章标题、评论区与正文同步 760px 居中 */
+.article-header {
+  margin-inline: auto !important;
+}
+
+.comment-section {
+  width: min(100%, 760px) !important;
+  margin-inline: auto !important;
+}
+
+/* 正文插图：自适应 + 居中 + 圆角（兼容 Markdown 直接写 ![说明](/images/xxx.jpg)） */
+.article-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 8px;
+}
+
+/* ZoomableImage 外层容器与正文插图保持相同间距 */
+.article-content .navfolio-zoomable {
+  margin: 1.5rem auto;
+  border-radius: 8px;
+}
+
+/* 可缩放插图内层不重复叠加间距与圆角 */
+.article-content .navfolio-zoomable img {
+  margin: 0;
+  border-radius: 0;
+}
+
+/* 移动端：悬浮导航（top 10px + 高 52px ≈ 64px）下方正文顶部留足间距，
+   未滚动时导航胶囊不盖住正文大标题，向上滚回顶部也有呼吸空间 */
+@media (max-width: 768px) {
+  main,
+  .blog-layout {
+    padding-top: 104px !important;
+  }
+}

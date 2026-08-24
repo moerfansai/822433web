@@ -1,0 +1,412 @@
+---
+// 原生极简播放器：纯 HTML5 <audio>，无外部依赖。
+// 网易云风格：圆形播放按钮 + 音频名称 + 音量滑块。
+interface Props {
+  // 背景音乐地址。单首传字符串（如 "/audio/xxx.mp3"），自动单曲循环；
+  // 多首传数组（如 ["/audio/a.mp3", "/audio/b.mp3"]），自动列表循环。
+  src?: string | string[];
+  title?: string;
+  // 紧凑模式：右上角极简小条（仅播放/暂停、音量滑块与小喇叭图标）。
+  compact?: boolean;
+  // 跨页面持久播放：书籍详情页 ↔ 章节页之间无间断连续播放。
+  persistent?: boolean;
+  // 当前书籍 slug（空表示非书籍页面，用于路由联动显隐与切书重播）。
+  book?: string;
+}
+
+const {
+  src = '/audio/navfolio-audio-demo.mp3',
+  title = '背景音乐',
+  compact = false,
+  persistent = false,
+  book = '',
+} = Astro.props;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const resolveTrack = (track: string) =>
+  track.startsWith('/') && !track.startsWith('//') ? `${basePath}${track}` : track;
+const srcList = (Array.isArray(src) ? src : [src])
+  .filter((track): track is string => Boolean(track))
+  .map(resolveTrack);
+const primarySrc = srcList[0] ?? '';
+---
+
+<div
+  class:list={['music-player', { 'music-player--compact': compact }]}
+  data-music-player
+  data-book-player={persistent ? '' : undefined}
+  data-book={persistent ? book : undefined}
+  data-src={persistent ? primarySrc : undefined}
+  data-srcs={persistent ? JSON.stringify(srcList) : undefined}
+  title={title}
+  transition:persist={persistent ? 'navfolio-book-player' : undefined}
+>
+  <audio class="player-audio" preload="metadata" src={primarySrc || undefined}></audio>
+
+  <button class="player-toggle" type="button" aria-label="播放 / 暂停" data-player-toggle>
+    <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M8 5v14l11-7z"></path>
+    </svg>
+    <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M6 5h4v14H6zM14 5h4v14h-4z"></path>
+    </svg>
+  </button>
+
+  <div class="player-info">
+    <strong class="player-title">{title}</strong>
+    <span class="player-state" data-player-state>未播放</span>
+  </div>
+
+  <label class="player-volume" title="音量">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M3 9v6h4l5 5V4L7 9H3z"></path>
+      <path d="M16.5 12a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"></path>
+    </svg>
+    <input
+      type="range"
+      min="0"
+      max="1"
+      step="0.05"
+      value="0.7"
+      aria-label="音量"
+      data-player-volume
+    />
+  </label>
+</div>
+
+<script>
+  // ClientRouter 在每次路由切换后会重新执行内联模块脚本，
+  // 用全局标志防止给持久化（transition:persist）的播放器重复绑定事件。
+  const audioWindow = window as Window & { __navfolioAudioPlayersBound?: boolean };
+
+  if (!audioWindow.__navfolioAudioPlayersBound) {
+    audioWindow.__navfolioAudioPlayersBound = true;
+    const players = document.querySelectorAll<HTMLElement>('[data-music-player]');
+
+    for (const player of players) {
+      const audio = player.querySelector<HTMLAudioElement>('.player-audio');
+      const toggle = player.querySelector<HTMLButtonElement>('[data-player-toggle]');
+      const state = player.querySelector<HTMLElement>('[data-player-state]');
+      const volume = player.querySelector<HTMLInputElement>('[data-player-volume]');
+
+      if (!audio || !toggle || !volume) continue;
+
+      audio.volume = Number(volume.value);
+
+      const pathOf = (url: string) => {
+        try {
+          return new URL(url, window.location.href).pathname;
+        } catch {
+          return url;
+        }
+      };
+      // 曲目列表：持久化播放器从 data-srcs（JSON 数组）读取完整列表；
+      // 普通播放器没有 data-srcs，回退到当前 <audio> 的 src（即单曲列表）。
+      const trackList = (() => {
+        const raw = player.dataset.srcs || player.dataset.src || '';
+        let list: string[] = [];
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            list = Array.isArray(parsed) ? parsed : [raw];
+          } catch {
+            list = [raw];
+          }
+        }
+        if (list.length === 0) {
+          const currentSrc = audio.getAttribute('src') || audio.currentSrc || '';
+          if (currentSrc) list = [currentSrc];
+        }
+        return list.filter((track): track is string => Boolean(track));
+      })();
+
+      const setPlaying = (playing: boolean) => {
+        player.dataset.playing = playing ? 'true' : 'false';
+        if (state) state.textContent = playing ? '播放中' : '已暂停';
+      };
+
+      toggle.addEventListener('click', () => {
+        if (audio.paused) {
+          void audio.play();
+        } else {
+          audio.pause();
+        }
+      });
+
+      audio.addEventListener('play', () => setPlaying(true));
+      audio.addEventListener('pause', () => setPlaying(false));
+      audio.addEventListener('ended', () => {
+        // 循环策略：单首自动单曲循环；多首自动列表循环（播完切下一首，最后一首回到第一首）。
+        const currentAttr = audio.getAttribute('src') || audio.currentSrc || '';
+        const currentPath = pathOf(currentAttr);
+        let nextTrack: string | null = null;
+        if (trackList.length > 1) {
+          let index = trackList.findIndex((track) => pathOf(track) === currentPath);
+          if (index < 0) index = 0;
+          nextTrack = trackList[(index + 1) % trackList.length];
+        } else if (trackList.length === 1) {
+          nextTrack = trackList[0];
+        }
+        if (nextTrack) {
+          if (pathOf(nextTrack) !== currentPath) {
+            audio.src = nextTrack;
+          }
+          audio.currentTime = 0;
+          void audio.play().catch(() => {});
+        } else {
+          audio.currentTime = 0;
+          setPlaying(false);
+        }
+      });
+
+      volume.addEventListener('input', () => {
+        audio.volume = Number(volume.value);
+      });
+    }
+  }
+</script>
+
+<script>
+  // ---- 跨页面持久播放联动（书籍详情页 ↔ 章节页 ↔ 首页）----
+  // 依赖 BaseHead 中的 <ClientRouter />：路由切换时元素经 transition:persist 保留，
+  // 本脚本在切换前后同步显隐、暂停与音频源，保持播放无间断。
+  const playerWindow = window as Window & {
+    __navfolioBookPlayerReady?: boolean;
+    __navfolioBookPlayerTarget?: { book: string; srcs: string[]; title: string } | null;
+  };
+
+  const parseTrackList = (raw: string): string[] => {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [raw];
+    } catch {
+      return [raw];
+    }
+  };
+
+  const pathOf = (url: string) => {
+    try {
+      return new URL(url, window.location.href).pathname;
+    } catch {
+      return url;
+    }
+  };
+
+  if (!playerWindow.__navfolioBookPlayerReady) {
+    playerWindow.__navfolioBookPlayerReady = true;
+
+    // 路由切换前，读取新页面持久播放器上的目标配置（data-book / data-srcs / title）。
+    document.addEventListener('astro:before-swap', (event) => {
+      // Astro 7 事件携带 newDocument；兼容旧版本中的 toDocument。
+      const swapEvent = event as Event & { newDocument?: Document; toDocument?: Document };
+      const incomingDoc = swapEvent.newDocument ?? swapEvent.toDocument;
+      const incoming = incomingDoc?.querySelector<HTMLElement>('[data-book-player]');
+
+      playerWindow.__navfolioBookPlayerTarget = incoming
+        ? {
+            book: incoming.dataset.book ?? '',
+            srcs: parseTrackList(incoming.dataset.srcs ?? incoming.dataset.src ?? '').filter(
+              (track): track is string => Boolean(track),
+            ),
+            title: incoming.getAttribute('title') ?? '',
+          }
+        : null;
+    });
+
+    const syncBookPlayer = () => {
+      const shell = document.querySelector<HTMLElement>('[data-book-player]');
+      if (!shell) return;
+
+      const audio = shell.querySelector<HTMLAudioElement>('audio');
+      if (!audio) return;
+
+      const target = playerWindow.__navfolioBookPlayerTarget ?? {
+        book: shell.dataset.book ?? '',
+        srcs: parseTrackList(shell.dataset.srcs ?? shell.dataset.src ?? '').filter(
+          (track): track is string => Boolean(track),
+        ),
+        title: shell.getAttribute('title') ?? '',
+      };
+
+      // 非书籍页面（首页等）：暂停并隐藏播放器。
+      if (!target.book || target.srcs.length === 0) {
+        audio.pause();
+        shell.style.display = 'none';
+        return;
+      }
+
+      shell.style.display = '';
+
+      // 从书籍 A 切换到书籍 B：当前曲目不在新列表时，切换到列表第一首并重新播放；
+      // 同一书籍内的页面跳转：当前曲目仍在列表中，维持原播放状态不做处理。
+      const currentAttr = audio.getAttribute('src') || audio.currentSrc || '';
+      const currentPath = currentAttr ? pathOf(currentAttr) : '';
+      const stillInList = target.srcs.some((track) => pathOf(track) === currentPath);
+
+      if (!stillInList) {
+        audio.src = target.srcs[0];
+        const titleEl = shell.querySelector<HTMLElement>('.player-title');
+        if (titleEl) titleEl.textContent = target.title;
+        shell.setAttribute('title', target.title);
+        void audio.play().catch(() => {});
+      }
+    };
+
+    document.addEventListener('astro:page-load', syncBookPlayer);
+    syncBookPlayer();
+  }
+</script>
+
+<style>
+  .music-player {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 560px;
+    margin: 0 0 30px;
+    padding: 10px 16px 10px 10px;
+    border: 1px solid var(--paper-line);
+    border-radius: 999px;
+    background: var(--paper-surface);
+    box-shadow: var(--paper-shadow);
+  }
+
+  .player-toggle {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--paper-accent);
+    color: #fff;
+    cursor: pointer;
+    transition:
+      transform 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .player-toggle:hover {
+    transform: scale(1.06);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--paper-accent) 34%, transparent);
+  }
+
+  .player-toggle svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .icon-pause {
+    display: none;
+  }
+
+  [data-music-player][data-playing='true'] .icon-play {
+    display: none;
+  }
+
+  [data-music-player][data-playing='true'] .icon-pause {
+    display: block;
+  }
+
+  .player-info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .player-title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--paper-ink);
+    font-size: 0.92rem;
+    font-weight: 650;
+  }
+
+  .player-state {
+    display: block;
+    margin-top: 1px;
+    color: var(--paper-ink-faint);
+    font-size: 0.74rem;
+  }
+
+  .player-volume {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--paper-ink-soft);
+  }
+
+  .player-volume svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+
+  .player-volume input[type='range'] {
+    width: 90px;
+    accent-color: var(--paper-accent);
+    cursor: pointer;
+  }
+
+  /* 紧凑模式：右上角极简小条 */
+  .music-player--compact {
+    gap: 10px;
+    max-width: none;
+    margin: 0;
+    padding: 5px 10px 5px 5px;
+  }
+
+  .music-player--compact .player-toggle {
+    width: 28px;
+    height: 28px;
+  }
+
+  .music-player--compact .player-toggle svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .music-player--compact .player-info {
+    display: none;
+  }
+
+  .music-player--compact .player-volume input[type='range'] {
+    width: 62px;
+  }
+
+  @media (max-width: 480px) {
+    .music-player {
+      max-width: none;
+    }
+
+    .player-volume input[type='range'] {
+      width: 64px;
+    }
+
+    .music-player--compact .player-volume input[type='range'] {
+      width: 48px;
+    }
+  }
+
+  /* 跨页持久播放器：固定悬浮在页面左下角 */
+  [data-book-player] {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 60;
+    margin: 0;
+    box-shadow: var(--paper-shadow-lift);
+  }
+
+  @media (max-width: 480px) {
+    [data-book-player] {
+      left: 12px;
+      right: 12px;
+      justify-content: center;
+    }
+  }
+</style>

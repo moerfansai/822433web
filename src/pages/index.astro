@@ -1,0 +1,27 @@
+---
+import ConnectCard from '../components/cards/ConnectCard.astro';
+import NavigationCard from '../components/cards/NavigationCard.astro';
+import ProfileCard from '../components/cards/ProfileCard.astro';
+import DashboardFlow from '../components/layout/DashboardFlow.astro';
+import { getSiteConfig } from '../data/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const { home, profile, site } = await getSiteConfig();
+---
+
+<BaseLayout title={site.pageTitle} description={site.pageDescription}>
+  <div class="publication-bg" aria-hidden="true"></div>
+  <DashboardFlow>
+    <Fragment slot="profile">
+      <ProfileCard profile={profile} />
+    </Fragment>
+
+    <Fragment slot="navigation">
+      <NavigationCard items={home.navigation} />
+    </Fragment>
+
+    <Fragment slot="connect">
+      {home.links.length > 0 && <ConnectCard links={home.links} />}
+    </Fragment>
+  </DashboardFlow>
+</BaseLayout>
