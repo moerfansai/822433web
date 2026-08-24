@@ -40,6 +40,7 @@ function withBase(href: string) {
 
   .not-found-panel {
     width: min(100%, 860px);
+    padding: 32px 12px; /* 旧内核不识别 clamp 时的兜底 */
     padding: clamp(22px, 5vw, 56px) clamp(6px, 3vw, 18px);
     animation: not-found-in 420ms ease both;
   }
@@ -59,6 +60,7 @@ function withBase(href: string) {
     max-width: 11em;
     margin: 0;
     color: var(--paper-ink);
+    font-size: 2.6rem; /* 旧内核不识别 clamp 时的兜底 */
     font-size: clamp(2.3rem, 7vw, 4.6rem);
     line-height: 1.08;
   }

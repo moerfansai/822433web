@@ -140,7 +140,11 @@ const { links } = Astro.props as { links: ConnectLink[] };
   :global(.connect-primary-icon),
   :global(.connect-action-icon) {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0; /* 新内核简写；上方传统定位供旧 WebView 兜底 */
     display: grid;
     place-items: center;
     transition:

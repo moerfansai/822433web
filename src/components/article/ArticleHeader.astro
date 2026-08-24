@@ -223,6 +223,7 @@ const wordCountLabel = ui.article.wordCount(wordCount);
     margin: 0;
     color: var(--paper-ink);
     font-family: var(--font-heading);
+    font-size: 2.4rem; /* 旧内核不识别 clamp 时的兜底 */
     font-size: clamp(2.15rem, 4.8vw, 3.45rem);
     font-weight: 400;
     line-height: 1.08;

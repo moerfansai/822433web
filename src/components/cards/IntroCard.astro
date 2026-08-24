@@ -76,6 +76,7 @@ const { intro, quote } = Astro.props as { intro: Intro; quote?: Quote };
     margin: 0 0 18px;
     color: var(--paper-ink);
     max-width: none;
+    font-size: 2.5rem; /* 旧内核不识别 clamp 时的兜底 */
     font-size: clamp(2.2rem, 4vw, 3.35rem);
     line-height: 1.04;
     white-space: nowrap;
@@ -100,6 +101,7 @@ const { intro, quote } = Astro.props as { intro: Intro; quote?: Quote };
     border: 0;
     color: var(--paper-ink-soft);
     font-family: var(--font-note);
+    font-size: 1rem; /* 旧内核不识别 clamp 时的兜底 */
     font-size: clamp(0.96rem, 1.35vw, 1.12rem);
     font-style: italic;
     line-height: 1.72;

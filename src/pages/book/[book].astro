@@ -139,6 +139,7 @@ function withBase(href: string) {
     display: block;
     width: 100%;
     max-width: 640px; /* 调整这个数值改变图片大小：比如 460px、500px、560px */
+    min-height: 220px; /* 旧内核不识别 aspect-ratio 时的兜底，避免封面塌陷 */
     aspect-ratio: 3 / 2; /* 锁定横版 16:10 电影画幅 */
     object-fit: cover;
     border-radius: 12px;
@@ -152,6 +153,7 @@ function withBase(href: string) {
     gap: 14px;
     width: 100%;
     max-width: 640px; /* 与 .book-cover-image 规格保持一致 */
+    min-height: 220px; /* 旧内核不识别 aspect-ratio 时的兜底 */
     aspect-ratio: 3 / 2;
     padding: 18px;
     border: 1px dashed var(--paper-line-strong);

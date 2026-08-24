@@ -28,8 +28,14 @@ html:root {
     serif;
 }
 
-/* 标题与章节名：衬线斜体 + 常规字重，避免过粗破坏笔锋 */
-:is(h1, h2, h3, h4, h5, h6) {
+/* 标题与章节名：衬线斜体 + 常规字重，避免过粗破坏笔锋
+   （用显式选择器列表，兼容不支持 :is() 的旧 WebView / X5 内核） */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-title-serif) !important;
   font-style: italic !important;
   font-weight: 500 !important;
@@ -209,7 +215,12 @@ blockquote {
 
 /* 行高与叠字防护：标题 / 目录条目 / 衬线字体显式行高，
    避免字体回退或系统大字号下文字上下重叠 */
-:is(h1, h2, h3, h4, h5, h6),
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
 .chapter-title,
 .chapter-link,
 .chapter-quote,

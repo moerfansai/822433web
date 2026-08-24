@@ -61,6 +61,17 @@ function withBase(href: string) {
     width: 100%;
   }
 
+  /* 老内核（<Chrome 84）不支持 flex gap 时的间距兜底 */
+  @supports not (gap: 1rem) {
+    nav {
+      gap: 0;
+    }
+
+    .nav-item {
+      margin: 0.5rem;
+    }
+  }
+
   .nav-item {
     display: flex;
     align-items: center;

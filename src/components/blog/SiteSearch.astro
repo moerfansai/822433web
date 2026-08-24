@@ -124,7 +124,11 @@ const vibeRoute = getPageModuleRoute(navfolioConfig, 'vibe');
 
   .site-search-layer {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0; /* 新内核简写；上方传统定位供旧 WebView 兜底 */
     z-index: 90;
     display: grid;
     place-items: start center;
